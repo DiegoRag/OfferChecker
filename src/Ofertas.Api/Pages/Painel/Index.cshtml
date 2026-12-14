@@ -1,0 +1,85 @@
+@page
+@model Ofertas.Api.Pages.Painel.IndexModel
+@{
+    ViewData["Title"] = "Aprovação";
+    var tz = App.Value.TimeZoneInfo;
+}
+<h1>Aprovação</h1>
+<p class="sub">Nada é publicado sem passar por aqui (ou pelos botões do bot). Preço, link e aviso de afiliado vêm do template; só o gancho é editável.</p>
+
+<div class="toolbar">
+    <form method="post" asp-page-handler="Detect"><button type="submit">Rodar detecção agora</button></form>
+    <form method="post" asp-page-handler="Draft"><button type="submit">Gerar rascunhos</button></form>
+</div>
+<p class="note">O Worker faz isso sozinho a cada hora; os botões servem para demonstração e testes.</p>
+
+<h2>Aguardando aprovação (@Model.Pending.Count)</h2>
+@if (Model.Pending.Count == 0)
+{
+    <div class="empty">Nenhum post pendente.</div>
+}
+@foreach (var p in Model.Pending)
+{
+    var c = p.DealCandidate!;
+    var product = c.Product!;
+    <article class="card" id="post-@p.Id">
+        <div class="card-head">
+            <h3>#@p.Id · @product.Title</h3>
+            <span class="meta">@p.Channel!.Name · @Fmt.Platform(p.Channel.Platform)@(product.Niche is null ? "" : $" · {product.Niche.Name}")</span>
+        </div>
+        <div class="facts">
+            <div><b>Preço atual</b>@Fmt.Money(c.CurrentPriceCents)</div>
+            <div><b>Mediana de referência</b>@Fmt.Money(c.ReferencePriceCents)</div>
+            <div><b>Desconto real</b>@Fmt.Pct(c.RealDiscountPct)</div>
+            <div><b>Desconto alegado pela loja</b>@Fmt.Pct(c.ClaimedDiscountPct)</div>
+            <div><b>Detectado em</b>@Fmt.Date(c.DetectedAt, tz)</div>
+        </div>
+        <div class="actions" style="margin-bottom:12px">
+            @if (c.LowestIn90Days) { <span class="tag good">Menor preço em 90 dias</span> }
+            @if (c.InflationDetected) { <span class="tag warn">Preço subiu nos últimos dias antes do desconto</span> }
+            @if (c.ClaimedDiscountPct is { } claimed && c.RealDiscountPct is { } real && claimed - real >= 10) { <span class="tag warn">Loja anuncia desconto bem maior que o real</span> }
+            <span class="tag">Texto: @(p.LlmModel ?? "sem LLM")</span>
+        </div>
+        <pre class="post-body" id="body-@p.Id">@p.BodyText</pre>
+        <p class="note">O link aparece como texto de propósito: clicar aqui contaria como clique de cliente.</p>
+        <div class="actions">
+            <form method="post" asp-page-handler="Approve" asp-route-id="@p.Id">
+                <button type="submit" class="primary">Aprovar</button>
+            </form>
+            <form method="post" asp-page-handler="Reject" asp-route-id="@p.Id">
+                <input type="text" name="reason" placeholder="Motivo (opcional)" aria-label="Motivo da rejeição do post @p.Id" />
+                <button type="submit" class="danger">Rejeitar</button>
+            </form>
+        </div>
+        <details>
+            <summary>Editar gancho</summary>
+            <form method="post" asp-page-handler="Hook" asp-route-id="@p.Id">
+                <textarea name="hook" aria-label="Gancho do post @p.Id" maxlength="280">@p.HookText</textarea>
+                <p class="note">Sem preço, %, links ou promessas como “frete grátis”: o validador recusa. Deixe vazio para postar sem gancho.</p>
+                <button type="submit">Salvar gancho</button>
+            </form>
+        </details>
+    </article>
+}
+
+<h2>WhatsApp: aprovados aguardando publicação manual (@Model.AwaitingManual.Count)</h2>
+@if (Model.AwaitingManual.Count == 0)
+{
+    <div class="empty">Nada para publicar à mão.</div>
+}
+@foreach (var p in Model.AwaitingManual)
+{
+    <article class="card" id="manual-@p.Id">
+        <div class="card-head">
+            <h3>#@p.Id · @p.DealCandidate!.Product!.Title</h3>
+            <span class="meta">@p.Channel!.Name · aprovado @Fmt.Date(p.ApprovedAt, tz)</span>
+        </div>
+        <pre class="post-body" id="manual-body-@p.Id">@p.BodyText</pre>
+        <div class="actions">
+            <button type="button" data-copy="#manual-body-@p.Id">Copiar texto</button>
+            <form method="post" asp-page-handler="Published" asp-route-id="@p.Id">
+                <button type="submit" class="primary">Já publiquei no grupo</button>
+            </form>
+        </div>
+    </article>
+}

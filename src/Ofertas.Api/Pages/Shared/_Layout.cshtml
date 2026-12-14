@@ -1,0 +1,121 @@
+@{
+    var page = ViewContext.RouteData.Values["page"] as string ?? "";
+    string Active(string p) => page == p ? "active" : "";
+    var flash = TempData[PainelPageModel.FlashKey] as string;
+    var flashError = TempData[PainelPageModel.FlashErrorKey] is true;
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · OfferChecker</title>
+    <style>
+        :root {
+            --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #5d6676; --line: #e2e5ea;
+            --accent: #2457c5; --ok: #1f7a4d; --ok-bg: #e6f4ec; --err: #b3261e; --err-bg: #fbe9e7;
+            --warn: #8a5a00; --warn-bg: #fff4d6;
+        }
+        @@media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #14171c; --card: #1c2027; --text: #e6e8ec; --muted: #9aa3b2; --line: #2c323c;
+                --accent: #7ea2ff; --ok: #6fd3a0; --ok-bg: #173326; --err: #ff8a80; --err-bg: #3a1d1b;
+                --warn: #ffd36b; --warn-bg: #3a3017;
+            }
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+        header.top { display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+        .brand { font-size: 17px; }
+        nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+        nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 6px; }
+        nav a:hover { background: var(--bg); color: var(--text); }
+        nav a.active { color: var(--accent); background: var(--bg); font-weight: 600; }
+        main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+        h1 { font-size: 22px; margin: 0 0 4px; }
+        h2 { font-size: 17px; margin: 32px 0 12px; }
+        p.sub { color: var(--muted); margin: 0 0 20px; }
+        .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 20px; }
+        .flash.ok { background: var(--ok-bg); color: var(--ok); }
+        .flash.error { background: var(--err-bg); color: var(--err); }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+        .card-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+        .card-head h3 { margin: 0; font-size: 16px; }
+        .meta { color: var(--muted); font-size: 13px; }
+        .facts { display: flex; gap: 20px; flex-wrap: wrap; margin: 12px 0; font-size: 14px; }
+        .facts b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+        pre.post-body { white-space: pre-wrap; word-break: break-word; font: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .actions form { display: flex; gap: 6px; align-items: center; margin: 0; }
+        button, .btn { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+        button:hover { border-color: var(--muted); }
+        button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        button.danger { color: var(--err); }
+        button.link { border: 0; background: none; color: var(--muted); padding: 6px 8px; }
+        input[type=text], input[type=password], textarea { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--text); }
+        textarea { width: 100%; min-height: 70px; }
+        details { margin-top: 10px; }
+        summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+        details form { margin-top: 8px; }
+        .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+        .tag.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+        .tag.good { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+        .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--bg); color: var(--muted); }
+        .s-published, .s-drafted, .s-accepted { background: var(--ok-bg); color: var(--ok); }
+        .s-pendingapproval, .s-approved { background: var(--warn-bg); color: var(--warn); }
+        .s-failed, .s-rejected { background: var(--err-bg); color: var(--err); }
+        table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+        th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--bg); }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        tr:last-child td { border-bottom: 0; }
+        .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+        .filters a { font-size: 13px; text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--card); }
+        .filters a.active { border-color: var(--accent); color: var(--accent); }
+        .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 20px; text-align: center; }
+        .note { font-size: 13px; color: var(--muted); }
+        .login { max-width: 360px; margin: 10vh auto; }
+        .login label { display: block; font-size: 14px; margin-bottom: 6px; }
+        .login input { width: 100%; margin-bottom: 12px; }
+        .error-text { color: var(--err); font-size: 14px; margin-bottom: 12px; }
+        .scroll { overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <strong class="brand">OfferChecker</strong>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav aria-label="Seções do painel">
+                <a asp-page="/Painel/Index" class="@Active("/Painel/Index")">Aprovação</a>
+                <a asp-page="/Painel/Historico" class="@Active("/Painel/Historico")">Histórico</a>
+                <a asp-page="/Painel/Ofertas" class="@Active("/Painel/Ofertas")">Detecção</a>
+                <a asp-page="/Painel/Metricas" class="@Active("/Painel/Metricas")">Métricas</a>
+            </nav>
+            <form method="post" asp-page="/Painel/Logout"><button type="submit" class="link">Sair</button></form>
+        }
+    </header>
+    <main>
+        @if (flash is not null)
+        {
+            <div class="flash @(flashError ? "error" : "ok")" role="status">@flash</div>
+        }
+        @RenderBody()
+    </main>
+    <script>
+        // "Copiar texto" para publicar à mão no WhatsApp.
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-copy]');
+            if (!b) return;
+            const el = document.querySelector(b.dataset.copy);
+            navigator.clipboard.writeText(el.textContent).then(() => {
+                const label = b.textContent;
+                b.textContent = 'Copiado';
+                setTimeout(() => b.textContent = label, 1500);
+            });
+        });
+    </script>
+</body>
+</html>

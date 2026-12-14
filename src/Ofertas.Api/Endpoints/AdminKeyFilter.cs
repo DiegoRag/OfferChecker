@@ -1,8 +1,7 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
+using Ofertas.Api.Painel;
 using Ofertas.Application.Abstractions;
 
 namespace Ofertas.Api.Endpoints;
@@ -22,7 +21,7 @@ public sealed class AdminKeyFilter(IOptions<AppOptions> app) : IEndpointFilter
             return Results.Problem("App:AdminApiKey não configurada; API admin desabilitada.", statusCode: 503);
 
         var provided = ctx.HttpContext.Request.Headers[Header].ToString();
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(provided), Encoding.UTF8.GetBytes(expected)))
+        if (!AdminKey.Matches(expected, provided))
             return Results.Unauthorized();
 
         return await next(ctx);

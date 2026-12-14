@@ -1,0 +1,17 @@
+@page
+@model Ofertas.Api.Pages.Painel.LoginModel
+@{ ViewData["Title"] = "Entrar"; }
+<div class="login card">
+    <h1>Entrar no painel</h1>
+    <p class="sub">Use a chave de admin (App:AdminApiKey).</p>
+    @if (Model.Error is not null)
+    {
+        <div class="error-text" role="alert">@Model.Error</div>
+    }
+    <form method="post">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label asp-for="Key">Chave de admin</label>
+        <input asp-for="Key" type="password" autocomplete="current-password" autofocus required />
+        <button type="submit" class="primary">Entrar</button>
+    </form>
+</div>

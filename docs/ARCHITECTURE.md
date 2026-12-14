@@ -212,8 +212,8 @@ Riscos:
   oferta tiver mais de N horas, revalida de novo ou expira. Preço desatualizado
   num post é o erro mais caro para a reputação do grupo.
 
-Fluxo de aprovação: endpoints REST (Swagger) e mensagem privada do bot para o
-admin com botões inline *Aprovar/Rejeitar*. Os dois caminhos chamam o mesmo
+Fluxo de aprovação: painel web (`/painel`, Razor Pages com login por cookie), endpoints REST (Swagger) e mensagem privada do bot para o
+admin com botões inline *Aprovar/Rejeitar*. Os três caminhos chamam o mesmo
 `ApprovalService`. O bot só aceita callbacks do `Telegram:AdminUserId`. A edição do
 gancho é feita pela API (`PUT /api/posts/{id}/hook`).
 

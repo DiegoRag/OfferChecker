@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Data.SqlClient;
 using Ofertas.Application.Abstractions;
+using Ofertas.Api.Painel;
 using Ofertas.Application.Publishing;
 using Ofertas.Domain.Publishing;
 using Testcontainers.MsSql;
@@ -49,6 +50,7 @@ public sealed class AppFixture : IAsyncLifetime
         Publisher.Reset();
         Clock.Set(Start);
         Factory.Services.GetRequiredService<PublishRateLimiter>().Clear();
+        Factory.Services.GetRequiredService<LoginThrottle>().Clear();
         await using var conn = new SqlConnection(ConnectionString);
         await conn.OpenAsync();
         // SQL Server não faz TRUNCATE em tabela referenciada por FK: DELETE na ordem das dependências.

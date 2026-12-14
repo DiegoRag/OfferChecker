@@ -56,7 +56,7 @@ src/
   Ofertas.Domain/          regras puras: DealDetector, Post (máquina de estados), PostComposer, HookValidator, TokenBucket
   Ofertas.Application/     casos de uso e portas: ingestão, detecção, rascunho, aprovação, publicação, cliques
   Ofertas.Infrastructure/  EF Core, SQL, migrations, Telegram, Shopee, Claude
-  Ofertas.Api/             Minimal APIs, Swagger, redirecionador /r/{code}
+  Ofertas.Api/             Minimal APIs, Swagger, redirecionador /r/{code} e painel (Razor Pages)
   Ofertas.Worker/          jobs periódicos e polling dos botões de aprovação
 tests/
   Ofertas.UnitTests/         domínio + adaptadores (HTTP stubado, fixtures da Shopee)
@@ -70,6 +70,7 @@ Pré-requisitos: Docker (a imagem do SQL Server é amd64 e pede cerca de 2 GB de
 ```bash
 cp .env.example .env        # preencha ADMIN_API_KEY, VISITOR_HASH_SALT e MSSQL_SA_PASSWORD
 docker compose up --build
+# Painel:  http://localhost:8080/painel   (login com ADMIN_API_KEY)
 # Swagger: http://localhost:8080/swagger  (header X-Admin-Key)
 ```
 
@@ -88,6 +89,17 @@ curl $K localhost:8080/api/posts?status=pending_approval
 curl $K -X POST localhost:8080/api/posts/1/approve
 ```
 
+### Painel
+
+`http://localhost:8080/painel`: entre com a mesma `ADMIN_API_KEY`. Razor Pages dentro da própria API, sem front-end separado:
+
+- **Aprovação:** posts pendentes com preço atual, mediana de referência, desconto real × alegado e alertas ("loja anuncia desconto bem maior que o real", "preço subiu antes do desconto"). Aprovar, rejeitar com motivo, editar só o gancho. Para o WhatsApp: "Copiar texto" e "Já publiquei no grupo".
+- **Histórico:** posts por status, com quem aprovou e por que falhou ou expirou.
+- **Detecção:** toda avaliação, inclusive as rejeitadas e o motivo.
+- **Métricas:** cliques humanos e cliques por 1.000 membros, por post e por nicho×hora.
+
+O painel não tem regra própria: chama o mesmo `ApprovalService` da API e dos botões do Telegram. Segurança: cookie `HttpOnly` + `SameSite=Strict`, antiforgery em todo POST, bloqueio de 5 min após 5 chaves erradas por IP, `X-Frame-Options: DENY` (botões de aprovar não podem ser embutidos em iframe) e `ReturnUrl` só local. O link do post aparece como texto de propósito: clicar no painel contaria como clique de cliente.
+
 Integrações (todas opcionais e desligadas por padrão, configuradas pelo `.env`):
 
 | Integração | Variáveis | Observação |
@@ -99,7 +111,7 @@ Integrações (todas opcionais e desligadas por padrão, configuradas pelo `.env
 ## Testes
 
 ```bash
-dotnet test          # 77 unitários + 23 de integração (precisa de Docker para o Testcontainers)
+dotnet test          # 77 unitários + 37 de integração (precisa de Docker para o Testcontainers)
 ```
 
 Os testes de integração percorrem o fluxo inteiro pela API, da detecção ao clique e à métrica, e cobrem: "metade do dobro", histórico insuficiente, regra por nicho, idempotência da detecção, preço que mudou antes da aprovação, aprovação dupla, edição do gancho, 429 com `retry_after`, erro permanente, rate limit por chat, limite editorial, expiração, fluxo manual do WhatsApp, rollup no fuso local, partições e `READPAST` concorrente.
@@ -119,4 +131,4 @@ Os testes de integração percorrem o fluxo inteiro pela API, da detecção ao c
 1. Importar conversões da Shopee por sub-ID (comissão por post e por canal).
 2. Adaptador Amazon, quando houver acesso.
 3. Rate limiting no `/r/{code}` e métricas Prometheus/OpenTelemetry.
-4. Painel web mínimo de aprovação (hoje é Swagger + bot).
+4. Persistir as chaves de Data Protection (hoje, reiniciar a Api desloga o painel) e `ForwardedHeaders` atrás de proxy reverso.

@@ -1,0 +1,46 @@
+@page
+@model Ofertas.Api.Pages.Painel.HistoricoModel
+@{
+    ViewData["Title"] = "Histórico";
+    var tz = App.Value.TimeZoneInfo;
+    PostStatus?[] filters = [null, PostStatus.PendingApproval, PostStatus.Approved, PostStatus.Published, PostStatus.Rejected, PostStatus.Failed, PostStatus.Expired];
+}
+<h1>Histórico de posts</h1>
+<p class="sub">Últimos @HistoricoModel.Limit posts. Expirado = aprovado mas não publicado a tempo, ou o preço mudou depois da aprovação.</p>
+
+<div class="filters">
+    @foreach (var f in filters)
+    {
+        <a asp-page="/Painel/Historico" asp-route-status="@f" class="@(Model.Status == f ? "active" : "")">@(f is null ? "Todos" : Fmt.Status(f.Value))</a>
+    }
+</div>
+
+@if (Model.Posts.Count == 0)
+{
+    <div class="empty">Nenhum post com esse filtro.</div>
+}
+else
+{
+    <div class="scroll">
+    <table>
+        <thead>
+            <tr><th>#</th><th>Criado</th><th>Produto</th><th>Canal</th><th>Status</th><th>Aprovado por</th><th>Publicado</th><th>Observação</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model.Posts)
+        {
+            <tr>
+                <td>@p.Id</td>
+                <td>@Fmt.Date(p.CreatedAt, tz)</td>
+                <td>@p.DealCandidate!.Product!.Title</td>
+                <td>@p.Channel!.Name</td>
+                <td><span class="badge @Fmt.Css(p.Status)">@Fmt.Status(p.Status)</span></td>
+                <td>@(p.ApprovedBy ?? "—")</td>
+                <td>@Fmt.Date(p.PublishedAt, tz)</td>
+                <td class="meta">@(p.LastError ?? p.RejectedReason)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

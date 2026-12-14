@@ -1,0 +1,80 @@
+@page
+@model Ofertas.Api.Pages.Painel.MetricasModel
+@{
+    ViewData["Title"] = "Métricas";
+    var tz = App.Value.TimeZoneInfo;
+    int[] ranges = [7, 30, 90];
+    var totalHuman = Model.Posts.Sum(p => p.HumanClicks);
+    var totalBot = Model.Posts.Sum(p => p.BotClicks);
+}
+<h1>Métricas</h1>
+<p class="sub">
+    Cliques humanos contados no redirecionador próprio. Não é CTR: nem a Bot API do Telegram nem o WhatsApp informam visualizações,
+    então a taxa é <strong>cliques por 1.000 membros</strong> do canal no momento da publicação.
+</p>
+
+<div class="filters">
+    @foreach (var d in ranges)
+    {
+        <a asp-page="/Painel/Metricas" asp-route-days="@d" class="@(Model.Days == d ? "active" : "")">Últimos @d dias</a>
+    }
+</div>
+
+<div class="facts card">
+    <div><b>Posts publicados</b>@Model.Posts.Count</div>
+    <div><b>Cliques humanos</b>@totalHuman</div>
+    <div><b>Previews/robôs descartados</b>@totalBot</div>
+</div>
+
+<h2>Por nicho e hora de publicação (horário local)</h2>
+@if (Model.ByNicheHour.Count == 0)
+{
+    <div class="empty">Sem posts publicados no período.</div>
+}
+else
+{
+    <div class="scroll">
+    <table>
+        <thead><tr><th>Nicho</th><th class="num">Hora</th><th class="num">Posts</th><th class="num">Cliques</th><th class="num">Média por 1.000 membros</th></tr></thead>
+        <tbody>
+        @foreach (var m in Model.ByNicheHour)
+        {
+            <tr>
+                <td>@m.Niche</td>
+                <td class="num">@m.HourLocal.ToString("00")h</td>
+                <td class="num">@m.Posts</td>
+                <td class="num">@m.HumanClicks</td>
+                <td class="num">@(m.AvgClicksPer1000Members?.ToString("0.##") ?? "—")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <p class="note">Poucos posts por célula não dizem muito: uma hora “boa” com 2 posts pode ser acaso. Compare só células com volume parecido.</p>
+}
+
+<h2>Por post</h2>
+@if (Model.Posts.Count > 0)
+{
+    <div class="scroll">
+    <table>
+        <thead><tr><th>#</th><th>Publicado</th><th>Canal</th><th>Nicho</th><th class="num">Cliques</th><th class="num">Únicos no dia</th><th class="num">Robôs</th><th class="num">Membros</th><th class="num">Por 1.000</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Posts)
+        {
+            <tr>
+                <td>@p.PostId</td>
+                <td>@Fmt.Date(p.PublishedAt, tz)</td>
+                <td>@p.Channel</td>
+                <td>@(p.Niche ?? "—")</td>
+                <td class="num">@p.HumanClicks</td>
+                <td class="num">@p.UniqueVisitors</td>
+                <td class="num">@p.BotClicks</td>
+                <td class="num">@(p.MembersAtPublish?.ToString() ?? "—")</td>
+                <td class="num">@(p.ClicksPer1000Members?.ToString("0.##") ?? "—")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

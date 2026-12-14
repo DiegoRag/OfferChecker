@@ -1,0 +1,53 @@
+@page
+@model Ofertas.Api.Pages.Painel.OfertasModel
+@{
+    ViewData["Title"] = "Detecção";
+    var tz = App.Value.TimeZoneInfo;
+    DealCandidateStatus?[] filters = [null, DealCandidateStatus.Accepted, DealCandidateStatus.Drafted, DealCandidateStatus.Rejected];
+}
+<h1>Detecção de ofertas</h1>
+<p class="sub">Cada avaliação fica registrada, inclusive as rejeitadas e o motivo. A referência é a mediana dos preços diários sem os dias mais recentes (proteção contra o “metade do dobro”).</p>
+
+<div class="filters">
+    @foreach (var f in filters)
+    {
+        <a asp-page="/Painel/Ofertas" asp-route-status="@f" class="@(Model.Status == f ? "active" : "")">@(f is null ? "Todas" : Fmt.Status(f.Value))</a>
+    }
+</div>
+
+@if (Model.Candidates.Count == 0)
+{
+    <div class="empty">Nenhuma avaliação ainda. Registre preços e rode a detecção.</div>
+}
+else
+{
+    <div class="scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>Quando</th><th>Produto</th><th class="num">Preço</th><th class="num">Referência</th>
+                <th class="num">Desc. real</th><th class="num">Desc. alegado</th><th>Resultado</th><th>Motivo / sinais</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var c in Model.Candidates)
+        {
+            <tr>
+                <td>@Fmt.Date(c.DetectedAt, tz)</td>
+                <td>@c.Product!.Title</td>
+                <td class="num">@Fmt.Money(c.CurrentPriceCents)</td>
+                <td class="num">@Fmt.Money(c.ReferencePriceCents)</td>
+                <td class="num">@Fmt.Pct(c.RealDiscountPct)</td>
+                <td class="num">@Fmt.Pct(c.ClaimedDiscountPct)</td>
+                <td><span class="badge @Fmt.Css(c.Status)">@Fmt.Status(c.Status)</span></td>
+                <td>
+                    @Fmt.Reason(c.RejectionReason)
+                    @if (c.InflationDetected) { <span class="tag warn">inflação recente</span> }
+                    @if (c.LowestIn90Days) { <span class="tag good">menor em 90 dias</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}
