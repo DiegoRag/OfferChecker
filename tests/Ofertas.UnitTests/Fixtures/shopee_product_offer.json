@@ -1,0 +1,6 @@
+{
+  "data": {
+    "p0": { "nodes": [ { "itemId": 2001, "shopId": 1001, "priceMin": "149.9", "priceMax": "199.9" } ] },
+    "p1": { "nodes": [] }
+  }
+}

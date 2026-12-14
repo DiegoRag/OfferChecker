@@ -1,0 +1,48 @@
+# docker compose up --build
+# Segredos (Telegram, Shopee, Anthropic) vêm do .env — veja .env.example. Nada sensível neste arquivo.
+services:
+  db:
+    # Developer edition: grátis para dev/teste, proibida em produção (lá: licença, Express ou Azure SQL).
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Ofertas#Dev2026}
+    ports: ["1433:1433"]
+    volumes: [mssqldata:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'select 1' -b -o /dev/null"]
+      interval: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build: { context: ., args: { APP: Ofertas.Api } }
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8080:8080"]
+    environment: &common
+      # O banco 'ofertas' é criado pelo MigrationRunner. TrustServerCertificate: certificado autoassinado do container (só dev).
+      ConnectionStrings__SqlServer: Server=db,1433;Database=ofertas;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Ofertas#Dev2026};TrustServerCertificate=True
+      App__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      App__AdminApiKey: ${ADMIN_API_KEY:?defina ADMIN_API_KEY no .env}
+      App__VisitorHashSalt: ${VISITOR_HASH_SALT:?defina VISITOR_HASH_SALT no .env}
+      Llm__Enabled: ${LLM_ENABLED:-false}
+      Llm__Model: ${LLM_MODEL:-claude-opus-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      Telegram__Enabled: ${TELEGRAM_ENABLED:-false}
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+      Telegram__AdminChatId: ${TELEGRAM_ADMIN_CHAT_ID:-}
+      Telegram__AdminUserId: ${TELEGRAM_ADMIN_USER_ID:-}
+      Shopee__Enabled: ${SHOPEE_ENABLED:-false}
+      Shopee__AppId: ${SHOPEE_APP_ID:-}
+      Shopee__Secret: ${SHOPEE_SECRET:-}
+
+  worker:
+    build: { context: ., args: { APP: Ofertas.Worker } }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      <<: *common
+      Telegram__ApprovalPollingEnabled: ${TELEGRAM_APPROVAL_POLLING:-true}
+
+volumes:
+  mssqldata:
